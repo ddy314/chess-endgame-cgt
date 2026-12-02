@@ -1,0 +1,26 @@
+diff --git a/src/search.cpp b/src/search.cpp
+index 40ba2ef..e5667e9 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -250,6 +250,7 @@ void Search::Worker::start_searching() {
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
++    sync_cout << "info string audit end " << threads.nodes_searched() << " 0 0" << sync_endl;
+     main_manager()->updates.onBestmove(bestmove, ponder);
+ }
+ 
+@@ -438,7 +439,13 @@ void Search::Worker::iterative_deepening() {
+         }
+ 
+         if (!threads.stop)
++        {
+             completedDepth = rootDepth;
++            if (mainThread)
++                sync_cout << "info string audit iteration " << rootDepth << " "
++                          << threads.nodes_searched() << " "
++                          << UCIEngine::move(rootMoves[0].pv[0], rootPos.is_chess960()) << sync_endl;
++        }
+ 
+         // We make sure not to pick an unproven mated-in score,
+         // in case this thread prematurely stopped search (aborted-search).

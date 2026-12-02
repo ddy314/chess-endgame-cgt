@@ -1,0 +1,102 @@
+diff --git a/src/search.cpp b/src/search.cpp
+index 36329f8..f8baea6 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -61,6 +61,14 @@ namespace {
+   // Different node types, used as a template parameter
+   enum NodeType { NonPV, PV, Root };
+ 
++  // Single-thread UCI audit of Step 7.
++  thread_local bool auditRfp = true;
++  thread_local bool auditTrace = false;
++  thread_local int auditSkip = 0;
++  thread_local int auditEvents = 0;
++  thread_local int auditSkipped = 0;
++  thread_local Move auditRootMove = MOVE_NONE;
++
+   // Futility margin
+   Value futility_margin(Depth d, bool improving) {
+     return Value(214 * (d - improving));
+@@ -208,6 +216,12 @@ void MainThread::search() {
+ 
+   Eval::NNUE::verify();
+ 
++  auditRfp = bool(Options["Audit Reverse Futility"]);
++  auditTrace = bool(Options["Audit Trace Cutoffs"]);
++  auditSkip = int(Options["Audit Skip Cutoff"]);
++  auditEvents = auditSkipped = 0;
++  auditRootMove = MOVE_NONE;
++
+   if (rootMoves.empty())
+   {
+       rootMoves.emplace_back(MOVE_NONE);
+@@ -256,6 +270,8 @@ void MainThread::search() {
+   if (bestThread != this)
+       sync_cout << UCI::pv(bestThread->rootPos, bestThread->completedDepth, -VALUE_INFINITE, VALUE_INFINITE) << sync_endl;
+ 
++  sync_cout << "info string audit end " << Threads.nodes_searched()
++            << " " << auditEvents << " " << auditSkipped << sync_endl;
+   sync_cout << "bestmove " << UCI::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
+ 
+   if (bestThread->rootMoves[0].pv.size() > 1 || bestThread->rootMoves[0].extract_ponder_from_tt(rootPos))
+@@ -455,7 +471,13 @@ void Thread::search() {
+       }
+ 
+       if (!Threads.stop)
++      {
+           completedDepth = rootDepth;
++          if (mainThread)
++              sync_cout << "info string audit iteration " << rootDepth
++                        << " " << Threads.nodes_searched() << " "
++                        << UCI::move(rootMoves[0].pv[0], rootPos.is_chess960()) << sync_endl;
++      }
+ 
+       if (rootMoves[0].pv[0] != lastBestMove) {
+          lastBestMove = rootMoves[0].pv[0];
+@@ -817,7 +839,21 @@ namespace {
+         &&  depth < 9
+         &&  eval - futility_margin(depth, improving) >= beta
+         &&  eval < VALUE_KNOWN_WIN) // Do not return unproven wins
+-        return eval;
++    {
++        ++auditEvents;
++        bool skip = !auditRfp || auditEvents == auditSkip;
++        auditSkipped += skip;
++        if (auditTrace)
++            sync_cout << "info string audit cutoff " << auditEvents
++                      << " " << thisThread->nodes.load(std::memory_order_relaxed)
++                      << " " << UCI::move(auditRootMove, pos.is_chess960())
++                      << " " << ss->ply << " " << depth
++                      << " " << int(eval) << " " << int(ss->staticEval)
++                      << " " << int(beta) << " " << int(futility_margin(depth, improving))
++                      << " " << int(skip) << " " << pos.fen() << sync_endl;
++        if (!skip)
++            return eval;
++    }
+ 
+     // Step 8. Null move search with verification search (~40 Elo)
+     if (   !PvNode
+@@ -1007,6 +1043,9 @@ moves_loop: // When in check, search starts here
+       if (!rootNode && !pos.legal(move))
+           continue;
+ 
++      if (rootNode)
++          auditRootMove = move;
++
+       ss->moveCount = ++moveCount;
+ 
+       if (rootNode && thisThread == Threads.main() && Time.elapsed() > 3000)
+diff --git a/src/ucioption.cpp b/src/ucioption.cpp
+index 0cafd3e..6e535b6 100644
+--- a/src/ucioption.cpp
++++ b/src/ucioption.cpp
+@@ -79,6 +79,9 @@ void init(OptionsMap& o) {
+   o["SyzygyProbeDepth"]      << Option(1, 1, 100);
+   o["Syzygy50MoveRule"]      << Option(true);
+   o["SyzygyProbeLimit"]      << Option(7, 0, 7);
++  o["Audit Reverse Futility"] << Option(true);
++  o["Audit Trace Cutoffs"]   << Option(false);
++  o["Audit Skip Cutoff"]     << Option(0, 0, 1000000);
+   o["Use NNUE"]              << Option(true, on_use_NNUE);
+   o["EvalFile"]              << Option(EvalFileDefaultName, on_eval_file);
+ }

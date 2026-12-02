@@ -9,26 +9,26 @@
 #set page(
   paper: "us-letter",
   columns: 2,
-  margin: (left: 0.70in, right: 0.70in, top: 0.71in, bottom: 0.74in),
+  margin: (left: 0.65in, right: 0.65in, top: 0.65in, bottom: 0.66in),
   header: context if counter(page).get().first() > 1 [
     #set text(size: 8pt, fill: luma(90))
     #align(right)[Static Tactical Proxies and Their Failure Boundaries in Stockfish NNUE]
   ],
   footer: context align(center, text(size: 8.5pt, fill: black, counter(page).display())),
 )
-#set columns(gutter: 0.28in)
+#set columns(gutter: 0.26in)
 #set text(font: "Libertinus Serif", size: 9pt, fill: black, lang: "en")
-#set par(leading: 0.48em, spacing: 0.41em, first-line-indent: 0.8em, justify: true)
-#set place(clearance: 8.5pt)
+#set par(leading: 0.44em, spacing: 0.34em, first-line-indent: 0.8em, justify: true)
+#set place(clearance: 6.5pt)
 #show raw.where(block: false): set text(font: "Liberation Mono", size: 7.7pt)
 #show link: set text(fill: black)
-#set list(indent: 0.8em, body-indent: 0.45em, spacing: 0.38em)
-#set enum(indent: 0.8em, body-indent: 0.45em, spacing: 0.38em)
+#set list(indent: 0.8em, body-indent: 0.45em, spacing: 0.32em)
+#set enum(indent: 0.8em, body-indent: 0.45em, spacing: 0.32em)
 
 #set heading(numbering: "1.1")
 #show heading.where(level: 1): it => block(
-  above: 10pt,
-  below: 4pt,
+  above: 8.5pt,
+  below: 3pt,
   sticky: true,
   {
     set par(first-line-indent: 0pt, justify: false)
@@ -41,8 +41,8 @@
   },
 )
 #show heading.where(level: 2): it => block(
-  above: 8pt,
-  below: 3pt,
+  above: 6.5pt,
+  below: 2.5pt,
   sticky: true,
   {
     set par(first-line-indent: 0pt, justify: false)
@@ -56,14 +56,14 @@
 )
 
 #show figure.where(kind: table): set figure.caption(position: top)
-#set figure(gap: 5.5pt)
+#set figure(gap: 4.5pt)
 #show figure.caption: it => {
   set text(size: 8.3pt, fill: black)
   set par(leading: 0.43em, first-line-indent: 0pt, justify: true)
   align(left)[*#it.supplement #context it.counter.display(it.numbering):* #it.body]
 }
 
-#let booktabs(cols, aligns, headers, rows, size: 7.8pt, midrules: (), ypad: 2.5pt) = {
+#let booktabs(cols, aligns, headers, rows, size: 7.8pt, midrules: (), ypad: 2.2pt) = {
   set text(size: size, fill: black)
   set par(leading: 0.39em, first-line-indent: 0pt, justify: false)
   let body = ()
@@ -86,8 +86,8 @@
   )
 }
 
-#let refitem(n, body) = block(above: 0pt, below: 2.7pt)[
-  #set par(first-line-indent: 0pt, hanging-indent: 2.0em, leading: 0.40em, justify: true)
+#let refitem(n, body) = block(above: 0pt, below: 2.1pt)[
+  #set par(first-line-indent: 0pt, hanging-indent: 2.0em, leading: 0.38em, justify: true)
   #box(width: 2.0em)[[#n]]#body
 ]
 
@@ -108,7 +108,7 @@
 
 #heading(numbering: none, outlined: false)[Abstract]
 #par(first-line-indent: 0pt)[
-Unlike deep chess transformers that resolve multi-move threats across successive attention layers, Stockfish's efficiently updatable neural network (NNUE) evaluates positions statically from an additive king-relative piece-square accumulator followed by two small clipped-linear layers (`8` and `32` hidden units). Using exact Syzygy tablebases, legal move deletions, and bidirectional sibling activation patching across common-parent move pairs tied under Stockfish's classical evaluation, we trace how Stockfish 14.1 approximates three 1- to 2-ply chess tactics—pawn promotions, knight forks, and rook skewers—and identify where those approximations break down across Stockfish 12, 14.1, and 18. Because pre-activation accumulator differences cancel opponent piece coordinates across candidate moves, tactical sensitivity emerges only at clipping boundaries, producing internal proxies ranging from file-specific promotion-ray detectors and co-localized knight-fork features routed through hidden units 0, 1, and 4 to a broad piece-exposure readout in layer 2 unit 2 that a material-induced clipping floor silences in queen endings. Because these proxies evaluate static alignment without testing move legality, the same circuits reverse sign when a piece defends a straight promotion square while permitting a diagonal capture-promotion, or creates a fork alignment while pinning the opposing knight, and five- and six-piece positions introduce counter-promotions and pawn-defended squares. Across 63,724 held-out move pairs, Stockfish 18's occupied-square `FullThreats` inputs raise accuracy over Stockfish 14.1 on 1-ply occupied traps (+22.1 percentage points on four-piece capture-promotions; +9.5 on pinned phantom forks), provide no horizon extension over Stockfish 14.1 on capture-free 2-ply tactics despite co-adapted ablation sensitivity, and degrade five- and six-piece counter-promotion races (-14.3 and -16.8 points under threat ablation), leaving shallow search to resolve 1-ply traps at depth 1, 2-ply forks and skewers at depths 2–4, and counter-promotion races by depth 8.
+Neural evaluators embedded in alpha-beta chess engines must score impending tactics from a single board position without rolling out the search tree. Because pre-clipping move differences cancel the opponent's piece coordinates identically across candidate destinations, Stockfish's efficiently updatable neural network acquires tactical sensitivity solely when opposing pieces shift accumulator units across threshold boundaries, assembling static geometric proxies for pawn promotions, knight forks, and piece exposure. Combining exact endgame tablebases across common-parent move pairs with reply deletion in the game tree and bidirectional activation patching, we trace these proxies from isolated input coordinates through hidden layers and identify when they break. Because the proxies read static board geometry independently of legal continuations, the same pathways reverse preference when a move blocks a straight promotion while permitting a diagonal capture-promotion, pins a knight while forming an illegal fork alignment, or detects an occupied-square capture while missing an empty-square counter-promotion. Shallow tree search recovers immediate captures in quiescence and deeper tactics within a few plies, yet static misordering substantially increases the nodes required to find an optimal move. Within full search, removing a phantom-fork pathway accelerates discovery on pinned-knight positions, clamping promotion signals improves pairwise static rankings on played capture traps while delaying full-root discovery at small node budgets before helping at larger budgets, and single evaluation-driven cutoffs can prune the sole winning branch.
 ]
 
 #heading(numbering: none, outlined: false)[Keywords]
@@ -116,31 +116,31 @@ Unlike deep chess transformers that resolve multi-move threats across successive
 
 = Introduction
 
-Chess neural networks face two starkly different computational budgets. Deep value-and-policy transformers such as AlphaZero and Leela Chess Zero pass board representations through dozens of attention or residual blocks, allowing internal activations to represent multi-ply continuations and learned look-ahead [1, 2, 3]. By contrast, classical alpha-beta engines rely on ultra-fast leaf evaluation inside a tree search. Stockfish's efficiently updatable neural network (NNUE) replaces hand-crafted positional tables with an integer accumulator over king-relative piece-square features (`HalfKA`) followed by two tiny quantized dense layers of widths `8` and `32` [4]. A forward pass takes microseconds, yet it must evaluate tactical dangers—such as an unstoppable pawn advance, an imminent knight fork, or a rook skewer—without unrolling the game tree.
+Chess neural networks operate under sharply contrasting evaluation budgets. Deep value-and-policy transformers such as AlphaZero and Leela Chess Zero process boards through dozens of attention or residual blocks, synthesizing multi-ply continuations directly in hidden state [1, 2, 3]. Classical alpha-beta engines rely instead on microsecond leaf evaluation inside an explicit search tree. Stockfish's efficiently updatable neural network (NNUE) feeds king-relative piece-square features into an additive integer accumulator clipped elementwise, followed by two small dense layers of widths `8` and `32` [4]. Every forward pass must approximate looming tactical threats—an unstoppable pawn push, a checking knight fork, or a rook skewer—without unrolling replies.
 
-This architecture poses a clean mechanistic puzzle. Before clipping, a piece move changes the king-relative accumulator linearly by $u(i) - u(j)$, where $i$ and $j$ are the candidate destinations. That raw difference is algebraically identical regardless of where the opponent's pieces stand, so any ability to distinguish a safe move from a tactical blunder must originate in nonlinear threshold crossings at the clipped activations. How does such a narrow bottleneck encode future opponent replies, how specific are its internal pathways to individual chess tactics, and where do those static approximations inevitably fail?
+A single candidate move isolates the architectural source of that difficulty. Fix a pair of kings and consider two quiet destinations $i$ and $j$ for one moving piece. Before the first clipping threshold, changing destination shifts the accumulator linearly by $u(i) - u(j)$, cancelling the coordinates of all opposing pieces identically. Any sensitivity to opponent replies therefore originates purely from baseline threshold crossings at clipped integer boundaries. How do sparse units inside such a narrow bottleneck stand in for multi-move continuations, when does local geometry diverge from legal play, and how do those static approximations shape the search engine's actual work and final move choice?
+
+@fig:overview illustrates four verified positions from our endgame corpora where geometric cues diverge from exact Syzygy tablebase play [5]. In @fig:overview(a), `Qf1` steps onto the `g`-pawn's straight blockade line, strongly activating Stockfish 14.1's promotion features (`−2403` vs. `+77` for drawing `Qe4`), yet permits the immediate diagonal capture-promotion `...gxf1=Q#`. In @fig:overview(b), `Nh1` allows `...gxh1=Q` on an occupied square—directly encoded by Stockfish 18's pairwise threat inputs—while missing White's empty-square counter-promotion `e8=Q`, turning a correct `−1313` vs. `+163` evaluation without threat inputs into a reversed `+309` vs. `+163` blunder. Inside Stockfish 14.1's search tree, static misjudgments translate directly into pruning and search cost. In @fig:overview(c), `Re2` is White's sole win by pinning `Ne4` to `Ke8`, yet it forms an illegal `c3` fork alignment that inflates Black's static score to `+12` above the `−236` search bound at node `297`, pruning `Re2` so a `1,024`-node search returns drawing `Rc2`. In @fig:overview(d), holding promotion channels fixed corrects the two-move ranking `Qb2 > Qf1` in four nodes, yet in full legal-move search it relaxes urgency against the `g2` pawn, letting `Kc5` appear first at node `58` and delaying winning `Qa2` from `60` to `369` nodes.
+
+Tracing these four phenomena links pairwise static interpretability directly to move ordering, node expenditure, and pruning in full search:
+
+1. *A specificity spectrum across tactical motifs.* Disjoint-orbit interventions in Stockfish 14.1 reveal a progression from file-specific promotion-ray detectors across all eight files, through co-localized knight-fork weights routed selectively via first-layer (`H1`) units `0`, `1`, and `4`, to second-layer (`H2`) unit `2` acting as a broad exposure readout silenced in queen endings by a material-shifted clipping floor.
+2. *Mechanistic reversal and game distribution shift.* Removing promotion channels aids capture-promotion decisions where `h` clears the ray (`+12.60` points), and removing `H1` fork routing improves pinned phantom forks (`+3.37` points, `n = 13,704`). In 2014 Lichess games (`11.6` million records), net capture-trap patch gains vanish despite `+21.16` synthetic gains because higher native accuracy and weaker transformer differences limit leverage.
+3. *Occupied-square threats across releases.* Evaluating `63,724` held-out pairs across Stockfish 12, 14.1, and 18 isolates genuine gains from Stockfish 18's `& occupied` `FullThreats` on 1-ply traps (`+22.14` and `+9.51` points), zero horizon extension over Stockfish 14.1 despite weight co-adaptation on capture-free 2-ply tactics, and `−14.29` to `−16.77` point degradation on counter-promotion races.
+4. *Search horizons, node cost, and pruning.* Across fixed-depth runs (`1–8` plies) and `492,612` node-budget searches (`64–4,096` nodes), static misordering multiplies nodes to first optimal discovery (`104.0` vs. `14.6` on knight forks), fork-pathway knockout accelerates pinned-knight discovery (`−14.0` nodes vs. control), promotion clamping reverses optimal-play effects between `128` (`−10.41` points) and `4,096` (`+4.32` points) nodes, and single-cutoff replays restore optimal lines lost to evaluation-driven futility pruning.
+
+= Related Work
+
+Linear concept probes and representation audits have established rich chess structure inside neural evaluators. McGrath et al. [1] tracked the emergence of tactical and positional concepts during AlphaZero training, Schut et al. [6] distilled transferable concepts that improve engine play, and Pálsson and Björnsson [3] recovered linear probes for forks, king safety, and material imbalance inside Stockfish 14.1's `H1` activations. Moving from correlation to causal mechanism, Jenner et al. [2] applied activation patching to Leela Chess Zero's deep transformer and found internal look-ahead signals representing candidate future moves several plies ahead.
 
 #figure(
   placement: top,
   scope: "parent",
-  caption: [*Static tactical proxies and three predictable failure modes in Stockfish NNUE.* *(a)* Architectural flow from king-relative inputs through `[0, 127]` clipped activations to shallow tree search; raw move differences cancel opponent coordinates until clipping. *(b–d)* Verified endgame counterexamples from the four- and five-piece corpora (all scores from Black's perspective, where more negative values favor White). Teal arrows indicate the better move for White; rust arrows indicate the move favored or misordered by static proxies.],
-  image("paper-overview.svg", width: 100%, alt: "NNUE architecture pipeline and three concrete chess board traps: capture-promotion, pinned phantom fork, and counter-promotion race."),
+  caption: [*Four verified endgame witnesses linking static proxy failures to search pruning and node cost.* Scores follow Black's perspective (negative favors White); teal arrows denote optimal moves and rust arrows denote misordered or pruned moves. *(a)* `Qf1` guards `g1` at `−2403` yet walks into `...gxf1=Q#`. *(b)* Stockfish 18's occupied-square threats spot `...gxh1=Q` while missing the empty-square `e8=Q` counter-promotion draw, reversing `Nh1` vs. `Nd3`. *(c)* `Re2` pins `Ne4` while creating an illegal `c3` fork alignment (`+12 > −236`), triggering a futility cutoff at node `297` so `1,024`-node search returns `Rc2`. *(d)* Clamping promotion channels fixes pairwise `Qb2 > Qf1` (`4` nodes) yet diverts `1,024`-node full search toward `Kc5` at node `58`, delaying winning `Qa2` from `60` to `369` nodes.],
+  image("paper-overview.svg", width: 100%, alt: "Four endgame chessboards showing capture-promotion trap, counter-promotion race, phantom-fork cutoff, and pairwise versus full search delay."),
 ) <fig:overview>
 
-@fig:overview illustrates three concrete positions where static geometric cues mislead Stockfish NNUE relative to exact Syzygy endgame tablebases [5]. In @fig:overview(b), White can move the queen to `f1` or `e4` against a black pawn on `g2`. Playing `Qf1` places the queen on the straight promotion line and strongly triggers Stockfish 14.1's promotion-blockade features, earning a static evaluation of `−2403` (predicting a decisive White win) compared with `+77` after `Qe4`. Yet `Qf1` walks into the diagonal capture-promotion `...gxf1=Q#` and loses, whereas `Qe4` draws. Conversely, in @fig:overview(c), `Ra3` creates a geometric knight-fork alignment on `c2` with the white king on `a1` and the black knight on `e3`. Stockfish 14.1 penalizes `Ra3` (`−10` vs. `−12` for drawing `Ra6`) even though `Ra3` pins the black knight to its king on `h3` and wins immediately. Finally, in @fig:overview(d), `Nh1` permits the capture-promotion `...gxh1=Q` on an occupied square—a threat directly visible to Stockfish 18's pairwise `FullThreats` inputs—while White's counter-promotion `e8=Q` lands on an empty square `e8` that `FullThreats` ignores, turning a correct `+163` vs. `−1313` preference without threats into a reversed `+163` vs. `+309` error.
-
-By pairing exact endgame outcomes with move-deletion counterfactuals in the chess tree and bidirectional activation patching across sibling child boards, we map both the capabilities and the structural limits of NNUE's tactical approximations. Our investigation makes four linked contributions:
-
-1. *A specificity spectrum across three endgame motifs.* Using held-out king placements in Stockfish 14.1, we show that NNUE builds file-specific promotion-ray detectors across all eight files, routes knight-fork evaluations selectively through co-localized input weights into first-layer (`H1`) units `0`, `1`, and `4`, and uses second-layer (`H2`) unit `2` as a broad piece-exposure readout silenced in queen endings by a material-induced clipping floor.
-2. *Mechanistic reversal on off-template continuations.* Because these circuits match local geometry independently of legal replies, the same promotion channels reverse sign when capture-promotions decide the outcome, and silencing the `H1` knight-fork pathway *improves* move ordering by `+3.37` percentage points (`n = 13,704`) on pinned-knight phantom forks.
-3. *Distribution shift between synthetic boards and played games.* Across 11.6 million rated Lichess games from 2014, patching the promotion channels yields near-zero average change (`−0.74` and `−0.18` percentage points) versus `+21.16` points synthetically; geometry-and-margin matching reveals that both higher baseline accuracy and smaller incoming activation differences in human play explain this gap.
-4. *Explicit occupied-square threats vs. shallow search.* Across 63,724 pairs spanning Stockfish 12, 14.1, and 18, Stockfish 18's `FullThreats` inputs yield large cross-generation gains over Stockfish 14.1 on 1-ply occupied traps (`+22.14` points on capture-promotions; `+9.51` on pinned phantom forks), show no horizon gain over Stockfish 14.1 on capture-free 2-ply tactics, and degrade five- and six-piece counter-promotion races (`−14.29` and `−16.77` points under threat ablation), whereas shallow alpha-beta search cleanly stratifies 1-ply traps (depth 1), 2-ply tactics (depths 2–4), and counter-promotion races (depth 8).
-
-= Related Work
-
-Concept probing and representation studies have documented substantial chess knowledge inside deep evaluation networks. Pálsson and Björnsson [3] extracted human concepts such as forks and king safety from Stockfish 14.1's `H1` layer via linear probes, McGrath et al. [1] tracked concept emergence during AlphaZero training, and Schut et al. [6] identified transferable concepts that improve play. Closer to our causal approach, Jenner et al. [2] used activation patching in Leela Chess Zero's transformer to locate look-ahead representations encoding candidate future moves several plies ahead.
-
-We examine the opposite architectural extreme: a shallow, integer-quantized network designed for leaf evaluation inside an alpha-beta search tree. Starting directly from ground-truth preferences between two legal sibling moves from a common parent position, isolate the decisive chess reply via move-tree deletion, and measure causal attribution directly through Stockfish's own weights. Classical search literature separates tactical resolution in quiescence from quiet positional evaluation [7]; our cross-release and shallow-search measurements test that boundary empirically. Because activation patching results depend on donor construction and target metric [8, 9], we construct donors strictly from legal sibling moves, average both patching directions, match activation-magnitude controls, and cross-check every mechanistic explanation against board-only indicators and exact tablebase outcomes.
+Because Stockfish NNUE operates inside an alpha-beta search tree using microsecond leaf calls [4, 7], we examine the opposite end of the compute spectrum. Taking common-parent legal sibling move pairs with distinct exact endgame tablebase outcomes [5], we isolate causal chess continuations through move deletion in the game tree and trace downstream weights via native integer patching. Prior patching methodology highlights sensitivity to donor construction, metric choice, and activation scale [8, 9], so we average both patching directions across legal sibling donors, test activity-matched controls, and verify every claim with board-only predictors. Crucially, pairwise static `ordering credit` measures two-move discrimination cleanly at ply zero, whereas actual engine `move ordering` also reflects history tables, killer moves, transposition hits, full-root move competition, and evaluation-driven pruning cutoffs [7]; we close that loop directly through fixed-depth, fixed-node, weight-knockout, and single-cutoff replay experiments.
 
 = Architecture and Counterfactual Design
 
@@ -194,7 +194,7 @@ A single-view screen requiring unique pawn-square weight maxima across all 32 Wh
 Unlike promotion rays, a checking knight fork in `KRvKN` requires coordinating three pieces: the black knight (`y`), the white king (`w`), and the white rook (`x`) must jointly admit a safe empty fork square $f in N(w) inter N(x) inter N(y)$. In `2,051` matched rook-vs-queen fork comparisons, retaining just `H1` units `0`, `1`, and `4` reproduces `72.17%` of the `72.21%` native rook accuracy. Ranking all `2,048` transformer coordinates on discovery orbits by their signed contribution through `H1` units `{0, 1, 4}` yields eight top channels, seven in White's king view.
 
 #figure(
-  placement: bottom,
+  placement: top,
   scope: "parent",
   caption: [*Co-localized feature routing and phantom-fork reversal.* *(a)* Empirical CDF of cross-piece weight correlation over potential checking squares across all White-view features; six of the seven selected White-view fork inputs lie in the 96.1st–99.8th percentiles (ticks). *(b)* Ordering credit lost when removing the eight selected inputs along `H1` units `{0, 1, 4}`, along complementary `H1` units, or using eight activity-matched controls. On true rook forks, silencing the `{0, 1, 4}` pathway degrades ordering (`+8.38` pp loss); on pinned-knight phantom forks, silencing the exact same edges *improves* ordering (`−3.37` pp loss, i.e., `+3.37` pp gain).],
   image("paper-fork.svg", width: 100%, alt: "High cross-piece weight correlation in selected knight-fork features and bidirectional sign reversal between true forks and pinned phantom forks."),
@@ -209,7 +209,7 @@ Causal interventions confirm narrow tactical routing (@fig:fork(b)). On `972` he
 A rook skewer checks the white king along a rank or file with a more valuable white piece behind it. On `3,029` geometry- and outcome-matched `KBvKR` vs. `KQvKR` comparisons where deleting checking skewers erases the WDL preference in both materials, equalizing `H2` unit `2` drops bishop ordering credit from `70.86%` to `50.21%` (`20.65` points lost), while queen credit moves from `69.10%` to `69.02%` (`0.07` points lost).
 
 #figure(
-  placement: top,
+  placement: bottom,
   scope: "parent",
   caption: [*A material-shifted clipping floor silences `H2` unit `2` in queen endings.* *(a)* Distribution of `H2` unit-2 preactivations (scaled to `[0, 127]`) across `3,029` matched bishop and queen pairs. Replacing the bishop with a queen shifts `H1` units `1` and `3` from near zero to saturation, pushing unit `2` below the zero clipping floor. *(b)* Share of pairs with zero difference at unit `2`, nonzero difference leaving both donor orders unchanged, or altered ordering verdicts.],
   image("paper-skewer.svg", width: 100%, alt: "H2 unit 2 preactivations shift below the zero floor for queens, eliminating ordering sensitivity when unit 2 is equalized."),
@@ -218,7 +218,7 @@ A rook skewer checks the white king along a rank or file with a more valuable wh
 Tracing the upstream weights explains this asymmetry without invoking distinct tactical detectors (@fig:skewer). In `3,029` matched bishop pairs, `H1` units `1` and `3` average `1.88` and `3.07` and feed `H2` unit `2` with weights `−34` and `−17`, leaving unit `2`'s scaled preactivation comfortably positive (mean `+73.77`). Substituting a queen reverses `FT1691`, `FT577`, and `FT961` (`79.75 -> 0.57`, `2.54 -> 34.10`, `0 -> 123.84`), saturating `H1` units `1` and `3` (`125.33` and `126.99`) and pushing `H2` unit `2`'s mean preactivation down to `−8.43`. Consequently, `69.2%` of queen pairs (`2,096 / 3,029`) clip both move endpoints to an identical zero difference at `H2` unit `2` (versus `23.7%` for bishops), and in another `919` pairs the small surviving difference is swamped by larger margins (median `107` vs. `11`). Transplanting just `H1` units `1` and `3` from queen to bishop clips `97.67%` of endpoints to zero and erases unit `2`'s effect; the reverse transplant reopens unit `2` on the queen (`15.37`-unit gap).
 
 #figure(
-  placement: bottom,
+  placement: top,
   scope: "parent",
   caption: [*Action-controlled ablations show `H2` unit `2` is a general exposure readout.* Ordering credit lost on `18,000` held-out pairs per defending piece when equalizing `H2` unit `2` across disjoint chess-deletion strata: direct captures, skewers, and quiet pairs lacking both tactics. *(a)* All margins. *(b)* Small native margins (`1–31` units), ruling out margin swamping as the sole cause of queen insensitivity.],
   image("paper-rook-controls.svg", width: 100%, alt: "H2 unit 2 affects direct captures, skewers, and quiet controls similarly in minor-piece endings while remaining silent for queens even at small margins."),
@@ -232,10 +232,10 @@ Static geometric proxies carry an inherent vulnerability: they recognize piece a
 
 == Self-Defeating Promotion Defense
 
-Returning to @fig:overview(b) (`White Ka1, Qe1; Black Kb3, Pg2`), `Qf1` guards the straight promotion square `g1` (`−2403` vs. `+77` for `Qe4` from Black's view), creating a signed interaction contrast of `(−2480 − (−423)) / 2 = −1028.5` relative to moving the black pawn to `d2` (where `Qf1` genuinely wins). Because the unclipped feature sums cancel the pawn coordinate identically (`0` residual), our exact secant decomposition attributes `−60.86`, `−1215.32`, and `+247.47` score units to clipping in the feature transformer, `H1`, and `H2`, with `FT273` and `FT1282` dropping from `(127, 127)` on `Qe4` to `(56, 0)` on `Qf1` while remaining zero on both `d2` endpoints.
+Returning to @fig:overview(a) (`White Ka1, Qe1; Black Kb3, Pg2`), `Qf1` guards the straight promotion square `g1` (`−2403` vs. `+77` for `Qe4` from Black's view), creating a signed interaction contrast of `(−2480 − (−423)) / 2 = −1028.5` relative to moving the black pawn to `d2` (where `Qf1` genuinely wins). Because the unclipped feature sums cancel the pawn coordinate identically (`0` residual), our exact secant decomposition attributes `−60.86`, `−1215.32`, and `+247.47` score units to clipping in the feature transformer, `H1`, and `H2`, with `FT273` and `FT1282` dropping from `(127, 127)` on `Qe4` to `(56, 0)` on `Qf1` while remaining zero on both `d2` endpoints.
 
 #figure(
-  placement: top,
+  placement: bottom,
   scope: "parent",
   caption: [*Opposite-signed channel effects and a board-only capture repair.* *(a)* Bidirectional channel patching across `13,523` held-out pairs partitioned by chess deletion: equalizing the four promotion channels harms straight-promotion decisions (`−23.30` pp) while *improving* capture-promotion decisions where the better move allows a clear promotion line and the worse move sits off-line (`+12.60` pp). *(b)* Ordering credit before and after adding a discovery-fitted constant (`2,800` units) when Black has a surviving queen or rook capture-promotion.],
   image("paper-capture.svg", width: 100%, alt: "Promotion channels show opposite intervention signs across straight vs capture-promotion regimes, and a board-only surviving-capture term repairs four-piece errors."),
@@ -306,7 +306,7 @@ Two factors separate human play from synthetic enumeration (@tab:match-stages). 
   ),
 ) <tab:match-stages>
 
-= Occupied-Square Threat Inputs vs. Shallow Tree Search
+= Threat Features, Search Horizons, and Engine Efficiency
 
 If `HalfKA` clipping creates fragile geometric proxies, can explicit pairwise threat inputs in Stockfish 18 (`FullThreats`) close the gap—or where must static evaluation hand off to tree search?
 
@@ -360,13 +360,51 @@ Running Stockfish 12, 14.1, and 18 (`1` thread, `8` MiB hash, Syzygy disabled, n
 - *2-ply empty-square tactics stall at depth 1 in Stockfish 18 and resolve across depths 2–4.* Because Stockfish's depth-1 quiescence restricts expansion to captures and promotions, omitting quiet 2-ply checks, Stockfish 18 stays flat from static to depth `1` on bishop skewers (`70.44% -> 69.40%`), rook forks (`80.21% -> 80.21%`), capture-free five-piece defended forks (`73.18% -> 73.31%`), and capture-free five-piece defended skewers (`70.57% -> 72.79%`). Stepping to depth `2` immediately brings Stockfish 18 to `98.44%`, `88.80%`, `96.09%`, and `90.23%`, and depth `4–8` clears `97.7%–100.0%`.
 - *Counter-promotion races require greater depth.* On six-piece adverse counter-promotion pairs (`n = 322`), shallow search initially misfires at depth `1` (`58.07%` in SF12, `70.03%` in SF14.1, `80.12%` in SF18) and requires depth `8` for all three releases to reach `91.61%–96.58%`. Across `768` full-root four-piece ordinary and exposed game positions (without restricting candidate moves), depth `8` preserves WDL optimality on `97.27%–100.0%` of ordinary games (`94.79%` human rate) and `96.35%–100.0%` of exposed games.
 
+Fixed-depth comparisons allocate an identical nominal ply horizon to every root while leaving variable node expenditure, full-root competition across all legal moves, and evaluation-driven tree pruning unmeasured.
+
+== Node-Budget Cost, Fork-Pathway Knockout, and Pruning Cutoffs
+
+To connect static ordering directly to search efficiency, we ran `92,100` Stockfish 14.1 searches across `3,070` distinct four-piece root positions (`1,535` synthetic tactical roots and `1,535` roots sampled from rated 2014 games), imposing node caps of `64`, `256`, `1,024`, and `4,096` (`1` thread, cleared `8` MiB hash, tablebases disabled internally and evaluated offline). Because Stockfish checks node limits periodically, we track both the returned move and the move selected by the last completed iteration inside the exact node cap, keeping runs without a completed iteration as abstentions in the denominator, alongside the nodes elapsed to the first completed iteration choosing an optimal legal move (scored at cap when unreached). We compare all-move full-root search with two-move restricted searches over the exact candidate pair.
+
+#figure(
+  placement: top,
+  scope: "parent",
+  caption: [*Full-root decisions, static error cost, and fork-pathway knockouts in Stockfish 14.1.* *(a)* WDL-optimal moves at the last completed iteration across node budgets (`64–4,096`, counting abstentions in the denominator). *(b)* Mean nodes to the first optimal completed iteration at the `1,024`-node cap stratified by native static pair correctness. *(c)* Change in mean first-optimal nodes at `1,024` nodes when zeroing the eight fork weights into `H1` units `{0, 1, 4}` relative to activity-matched controls, with 95% king-orbit or game bootstrap intervals.],
+  image("paper-node-search.svg", width: 100%, alt: "Three-panel chart showing full-root optimal rates by node budget, elevated first-optimal node costs on static errors, and speedup on pinned knights after fork-pathway knockout."),
+) <fig:node-search>
+
+*Static misordering multiplies discovery cost.* On unrestricted full-root knight forks at `1,024` nodes, `380 / 384` runs visit an optimal move in a completed iteration while `366 / 384` (`95.31%`) retain one at the last completed iteration (@fig:node-search(a)). Stratifying the `384` two-move knight-fork roots by initial static accuracy shows that static misordering raises mean search work more than sevenfold (@fig:node-search(b)): native search expends `104.0` mean nodes (`98` misordered roots, `5` unreached at cap) versus `14.6` nodes when static evaluation ranks the pair correctly (`285` roots, `1` unreached). Pinned-knight pairs exhibit an even sharper `10.2×` ratio (`44.7` vs. `4.4` nodes across `47` vs. `333` roots), while rook skewers spend `20.2` vs. `15.7` nodes (`78` vs. `302` roots), reflecting both initial root-move ordering and deeper tactical difficulty across misordered boards.
+
+*Causal fork-pathway knockout in full search.* Zeroing the eight fork weights entering `H1` units `{0, 1, 4}` inside the four-piece material stack modifies every search evaluation using that stack, paired against an identically zeroed eight-channel activity-matched knockout. Under full-root legal moves at the strict `1,024`-node cap, removing the fork pathway leaves final optimal play intact on both true forks (`+0.52` pp vs. control, `95%` CI `−1.31` to `+2.53`) and pinned knights (`+0.26` pp vs. native, `99.22%` vs. `98.96%`). Crucially, the knockout accelerates discovery on pinned-knight roots, reducing mean capped first-optimal nodes from `71.2` natively (`76.4` under activity-matched controls) down to `62.4` nodes—a `−8.8`-node gain over native (`−14.5` to `−4.1`) and a `−14.0`-node advantage over the matched control (`−24.6` to `−4.6`; @fig:node-search(c)). That speedup persists identically whether reverse futility pruning is active or disabled (interaction `−0.8` nodes, `−2.4` to `+0.9`).
+
+*Evaluation-driven futility cutoffs.* At shallow non-principal-variation nodes, Stockfish's reverse futility pruning prunes subtrees whose static evaluation exceeds the search bound by a depth-dependent margin. Globally disabling reverse futility pruning at `1,024` nodes shifts budget across branches, rescuing `80` suboptimal roots while harming `96` across the `3,070`-root benchmark. To isolate individual evaluation-induced prunings directly, we replayed up to eight top-margin cutoffs per root along optimal White branches on the `85` roots where disabling pruning improved the returned move (`143` conditional cutoff replays at losing Black children). Skipping a single cutoff restores an optimal returned move in `24` replays across `10` roots (`17` at the strict last completed iteration). @fig:overview(c) (`4k3/8/8/8/4n3/8/5R2/1K6 w - - 0 1`) pins down the mechanism: `Re2` is White's sole win by pinning `Ne4` to `Ke8`, yet the illegal `c3` phantom-fork geometry keeps Black's static evaluation at `+12`, triggering a zero-margin futility cutoff against the `−236` bound at node `297` and forcing a `1,024`-node search to settle for drawing `Rc2`.
+
+== Pairwise Ranking vs. Full-Root Competition Under Pathway Clamping
+
+Next, we measure whether fixing the promotion inputs or the skewer readout inside the full search tree alters engine accuracy or node cost across `9,574` distinct four-piece roots (`229,776` Stockfish 14.1 searches over `128`, `512`, `1,024`, and `4,096` nodes in both pairwise and full-root scopes). For each White-oriented pawn file, we clamp its four discovery-ranked promotion inputs to their rounded discovery means and fold the resulting constant into downstream `H1` biases; for skewers, we clamp `H2` unit `2` at its discovery mean in the four-piece stack, matched against activity-balanced promotion clamps and an outgoing-contribution-matched `H2` control (`380` vs. `418` pre-scaling units).
+
+#figure(
+  placement: top,
+  scope: "parent",
+  caption: [*Static pairwise gains vs. budget-dependent full-search trade-offs under pathway clamping.* *(a)* Change in static ordering credit across four promotion regimes and two skewer cohorts relative to the native evaluator and an activity- or magnitude-matched clamp. *(b)* On `509` played capture-promotion traps, full legal-move search (navy) drops sharply at `128` nodes before turning positive at `4,096` nodes relative to matched clamps, whereas two-move restricted search (teal) misses the full-root competition.],
+  image("paper-search-paths.svg", width: 100%, alt: "Static ordering effects after clamping and budget-dependent sign reversal between full legal moves and two-candidate search in played capture traps."),
+) <fig:search-paths>
+
+*Pairwise gains vs. full-root search delay.* Relative to the matched clamp, holding promotion inputs constant drops static pairwise accuracy on straight promotions by `18.59` points while raising pairwise accuracy on synthetic off-line capture traps (`+9.44` points) and `509` played capture traps from 2014 Lichess games (`+5.50` points, `95%` CI `2.55–8.45`; @fig:search-paths(a)). On the same `509` played traps restricted solely to the two candidate moves, clamping alters `1,024`-node first-optimal discovery by only `−0.03` nodes (`−0.10` to `+0.01`). With all legal moves competing at the root, however, clamping removes the urgency penalty against leaving the black pawn unguarded, diverting early search onto unrelated quiet moves: clamped full-root search loses `10.41` percentage points at `128` nodes (`−13.16` to `−7.86`), delays first optimal discovery by `+30.0` nodes at `1,024` nodes (`20.0–39.9`), and turns positive only once `4,096` nodes clear unguarded promotion blunders (`+4.32` points gained, `2.35–6.48`; @fig:search-paths(b)). @fig:overview(d) (`8/8/8/8/1K6/8/6pk/Q7 w - - 0 1`) catches this divergence explicitly: on two candidate moves (`Qb2` vs. `Qf1`), clamping fixes the ordering and solves in `4` nodes alongside native; with all legal moves open, native search finds winning `Qa2` at node `60`, whereas the clamp selects drawing `Kc5` at node `58` and stalls until node `369`.
+
+*Search absorption on skewers and cross-release efficiency.* Across `1,536` matched `KBvKR`/`KQvKR` layouts, clamping `H2` unit `2` shifts static credit by `−20.12` points on bishops versus `+0.16` on queens (`−2.44` bishop-minus-queen gap vs. matched clamp, `−3.23` to `−1.63`), whereas `1,024`-node full search compresses that differential to `−0.33` points (`−1.70` to `+1.13`). Across `170,736` paired cross-release searches where Stockfish 14.1 and 18 vary jointly in evaluator weights and search heuristics, Stockfish 18 resolves `100.0%` (`509 / 509`) of played capture traps at `1,024` nodes versus `84.28%` for Stockfish 14.1 (`−72.5` nodes to first optimal choice), reaches first optimal moves `36.9` and `25.2` nodes sooner on five-piece defended forks and skewers (`n = 384` each, final optimality within `1` pp), and shifts from `−9.23` points (`512` nodes, five-piece) to `+4.97` points (`4,096` nodes, six-piece) on two-move counter-promotion races.
+
 = Discussion
 
-Our findings frame Stockfish NNUE's behavior as an architectural trade-off between inference latency and tactical completeness. Whereas deep chess transformers synthesize multi-step look-ahead inside hidden layers [2, 3], Stockfish NNUE computes raw move differences linearly and relies on `[0, 127]` threshold crossings to assemble static geometric proxies. Those proxies are computationally cheap and remarkably effective on template alignments—straight promotion rays, co-localized knight-fork squares, and exposed pieces—yet they fail systematically whenever legality or tactical horizon diverges from local alignment.
+Our findings map an architectural chain from elementwise threshold crossings in NNUE's accumulator through static tactical proxies down to node allocation and pruning in alpha-beta search. Unlike deep transformers that assemble multi-move look-ahead inside deep hidden layers [2, 3], Stockfish NNUE converts zero raw interaction differences at clipping thresholds into specialized promotion detectors, co-localized `H1` knight-fork pathways, and a material-gated `H2` exposure unit. Each approximation improves average ordering across template positions while failing predictably whenever unmodeled legal continuations—diagonal capture-promotions, pinned knights, occupied captures hiding empty counter-promotions, or fifth-piece pawn defenses—overturn local board geometry.
 
-Adding explicit occupied-square `FullThreats` inputs in Stockfish 18 illustrates both the power and the boundary of input-level feature engineering: it substantially improves 1-ply occupied-square traps over Stockfish 14.1, leaves empty-square 2-ply tactics unimproved across generations, and actively misorders counter-promotion races when an occupied capture hides an empty-square promotion reply. Even within a single network, high ablation sensitivity (`SF18 Big − NoThr`) on queen skewers and straight promotions reflects weight co-adaptation within Stockfish 18's jointly trained parameters, underscoring why mechanistic ablations require cross-release controls.
+Evaluating Stockfish 18's `& occupied` `FullThreats` inputs and fixed-budget engine searches clarifies two practical boundaries for neural search design. First, input-level threat engineering solves visible 1-ply occupied traps across generations while leaving empty-square 2-ply tactics unimproved despite strong internal ablation coupling, and it can misrank multi-ply counter-promotion races when an occupied threat eclipses an empty promotion reply. Second, static pairwise accuracy underdetermines full-engine performance: suppressing a phantom-fork pathway measurably speeds discovery without degrading final choices, single evaluation-driven cutoffs still discard optimal winning branches, and clamping promotion proxies shows that fixing a two-move trap can simultaneously slow full-root search at tight node budgets by distracting tree allocation onto unguarded root moves.
 
-Several scope boundaries apply. Our feature-level causal identifications describe Stockfish 14.1's `nn-13406b1dcbe0.nnue` weights, and our cross-release, threat-ablation, and search-horizon benchmarks cover `4–6` piece non-check endgame families alongside 2013–2014 rated Lichess play. Extending these paired move-deletion and circuit diagnostics to complex middlegame pawn structures and deeper search pruning interactions remains open for future work.
+These conclusions carry three explicit experimental boundaries. Our causal pathway knockouts, clamps, and single-cutoff replays examine pinned Stockfish 14.1 weights on four-piece Syzygy and 2014 Lichess game roots, while cross-release node-budget runs jointly capture changes in network architecture and search policies between Stockfish 14.1 and 18 across four- to six-piece cohorts. Mapping how deeper quiescence extensions and Stockfish 18's dual-network selector interact with midgame pruning heuristics remains a concrete target for future mechanistic work.
+
+= Conclusion
+
+Stockfish NNUE anticipates impending endgame tactics by mapping local piece geometry across `[0, 127]` clipping thresholds, tracing a spectrum from file-specific promotion rays and co-localized `H1` fork routing to material-gated `H2` exposure readouts. Because those proxies evaluate surface geometry independently of legal move generation, they invert systematically on diagonal capture-promotions, pinned phantom forks, and competing five- and six-piece promotions. Stockfish 18's occupied-square `FullThreats` close 1-ply occupied gaps while leaving empty-square 2-ply tactics to tree search. Inside actual search, static errors substantially inflate node counts to optimal discovery, removing a phantom-fork pathway speeds pinned-knight discovery, single futility cutoffs prune winning moves inflated by geometric misranking, and clamping promotion cues exposes a trade-off between two-move ordering gains and full-root move competition across node budgets.
 
 #include "paper-appendix.typ"
 
@@ -390,6 +428,16 @@ Several scope boundaries apply. Our feature-level causal identifications describ
   "unified-phantom-witnesses",
   "unified-cross-release",
   "unified-search-horizons",
+  "search-node-budgets",
+  "search-static-strata",
+  "search-pathway-contrasts",
+  "search-cutoff-screen",
+  "search-cutoff-witnesses",
+  "search-path-clamps",
+  "search-path-budgets",
+  "search-path-effects",
+  "search-path-witness",
+  "search-releases",
   "expansion-static",
   "expansion-sf18-selector",
   "expansion-root",

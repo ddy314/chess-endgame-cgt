@@ -36,19 +36,25 @@ where $w$ is the final positional output vector, isolating contributions from th
       text(weight: "bold")[SF18],
     ),
     table.hline(stroke: 0.5pt + black),
-    [4 pieces, random], [3,832], [72.85 +2.51], [93.49 +4.29], [93.03 +3.71],
-    [5 pieces, random], [7,595], [71.99 +3.28], [84.87 +4.51], [85.52 +4.85],
-    [6 pieces, random], [7,160], [70.57 +3.96], [79.51 +5.50], [79.34 +5.21],
+    [4p, random], [3,832], [72.85 +2.51], [93.49 +4.29], [93.03 +3.71],
+    [5p, random], [7,595], [71.99 +3.28], [84.87 +4.51], [85.52 +4.85],
+    [6p, random], [7,160], [70.57 +3.96], [79.51 +5.50], [79.34 +5.21],
     table.hline(stroke: 0.35pt + luma(150)),
-    [4 pieces, Lichess games], [4,525], [75.48 +0.62], [93.45 +0.67], [91.09 +0.45],
-    [5 pieces, Lichess games], [3,976], [80.94 +0.35], [93.22 +0.30], [93.75 +0.23],
+    [4p, Lichess games], [4,525], [75.48 +0.62], [93.45 +0.67], [91.09 +0.45],
+    [5p, Lichess games], [3,976], [80.94 +0.35], [93.22 +0.30], [93.75 +0.23],
     table.hline(stroke: 0.35pt + luma(150)),
-    [4 pieces, exposed games], [1,415], [73.50 +26.43], [73.78 +26.22], [83.64 +16.36],
-    [5 pieces, exposed games], [655], [70.38 +26.56], [80.61 +19.39], [86.87 +13.13],
+    [4p, exposed games], [1,415], [73.50 +26.43], [73.78 +26.22], [83.64 +16.36],
+    [5p, exposed games], [655], [70.38 +26.56], [80.61 +19.39], [86.87 +13.13],
     table.hline(stroke: 0.9pt + black),
   ),
 ) <tab:expanded-static>
 
+== Node-Budget Search Audit and Pathway Clamping
+
+*Instrumented search protocol.* Fixed-node runs in Sections 6.3 and 6.4 use Stockfish 14.1 (`7262fd5d14`) patched via `search_audit.patch` (`1` thread, cleared `8` MiB hash, Syzygy disabled internally), verified for exact native node-count and score parity prior to evaluation intervention. At requested node limits `B in {64, 128, 256, 512, 1,024, 4,096}`, the engine logs every completed iterative-deepening root move and its exact cumulative node count, scoring strict-cap optimal accuracy at the last completed iteration with `nodes <= B` (counting uncompleted runs as abstentions) and first-optimal cost at the earliest completed iteration preserving best tablebase WDL (`B` if unreached). Cross-release searches in Section 6.4 (`170,736` runs) extend the same logging patch (`search_audit_sf18.patch`) to Stockfish 18 (`cb3d4ee9b4`).
+
+*Pathway clamping and cutoff replays.* For weight clamping in Section 6.4, selected weights are zeroed in the smallest (four-piece) material stack while clamping input coordinates to rounded discovery means $c$ and updating downstream biases by $b' = b + W c$, preserving unperturbed downstream evaluation on the rest of the stack. Conditional reverse-futility replays in Section 6.3 inspect the `85` roots improved by `no_rfp` at `1,024` nodes, suppressing up to eight highest-margin futility cutoffs per root along optimal White branches at losing Black children (`143` replays total).
+
 == Engine Revisions and Reproducibility
 
-Experiments use pinned Stockfish commits `c306d83869` (Stockfish 12, `nn-82215d0fd0df.nnue`), `7262fd5d14` (Stockfish 14.1, `nn-13406b1dcbe0.nnue`), and `cb3d4ee9b4` (Stockfish 18, `nn-c288c895ea92.nnue` and `nn-37f18f62d772.nnue`). Instrumented builds verify native integer parity before every activation patch; Stockfish 18's `raw18` and `gate18` big-network evaluators agree in ordering on `98.81%` of all `68,310` cohort-row evaluations (`63,724` primary pairs; `1.19%` disagreement from post-network scaling). The CSV tables underlying the figures and tables are embedded as PDF attachments.
+Experiments use pinned Stockfish commits `c306d83869` (Stockfish 12, `nn-82215d0fd0df.nnue`), `7262fd5d14` (Stockfish 14.1, `nn-13406b1dcbe0.nnue`), and `cb3d4ee9b4` (Stockfish 18, `nn-c288c895ea92.nnue` and `nn-37f18f62d772.nnue`). Instrumented builds verify native integer parity before every activation patch; Stockfish 18's `raw18` and `gate18` big-network evaluators agree in ordering on `98.81%` of all `68,310` cohort-row evaluations (`63,724` primary pairs; `1.19%` disagreement from post-network scaling). All `30` CSV tables underlying the figures and tables (`92,100 + 229,776 + 170,736` node-budget search runs alongside static, phantom-circuit, and matching corpora) are embedded as PDF attachments.

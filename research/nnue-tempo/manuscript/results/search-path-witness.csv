@@ -1,0 +1,7 @@
+fen,file,mode,scope,budget,static_credit,weaker_move,stronger_move,optimal_moves,first_correct_nodes,last_completed_move,completed_iterations,candidate_roots
+8/8/8/8/1K6/8/6pk/Q7 w - - 0 1,file-b,native,full,1024,0.0,a1f1,a1b2,a1a2 a1b2 a1e5 a1h8,60,a1h8,60:a1a2 310:a1a2 410:a1h8,4
+8/8/8/8/1K6/8/6pk/Q7 w - - 0 1,file-b,native,pair,1024,0.0,a1f1,a1b2,a1a2 a1b2 a1e5 a1h8,4,a1b2,4:a1b2 45:a1b2 67:a1b2 112:a1b2 262:a1b2 641:a1b2,4
+8/8/8/8/1K6/8/6pk/Q7 w - - 0 1,file-b,target,full,1024,1.0,a1f1,a1b2,a1a2 a1b2 a1e5 a1h8,369,a1a2,58:b4c5 369:a1a2 731:a1a2 859:a1a2,4
+8/8/8/8/1K6/8/6pk/Q7 w - - 0 1,file-b,target,pair,1024,1.0,a1f1,a1b2,a1a2 a1b2 a1e5 a1h8,4,a1b2,4:a1b2 45:a1b2 71:a1b2 106:a1b2 289:a1b2 872:a1b2,4
+8/8/8/8/1K6/8/6pk/Q7 w - - 0 1,file-b,control,full,1024,0.0,a1f1,a1b2,a1a2 a1b2 a1e5 a1h8,60,a1h8,60:a1a2 310:a1a2 410:a1h8,4
+8/8/8/8/1K6/8/6pk/Q7 w - - 0 1,file-b,control,pair,1024,0.0,a1f1,a1b2,a1a2 a1b2 a1e5 a1h8,4,a1b2,4:a1b2 45:a1b2 67:a1b2 113:a1b2 257:a1b2 461:a1b2,4

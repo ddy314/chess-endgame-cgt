@@ -681,6 +681,157 @@ def search_depths(out):
     finish(fig, out / "paper-search.svg")
 
 
+def node_budgets(out):
+    rows = records(out / "results", "search-node-budgets")
+    strata = records(out / "results", "search-static-strata")
+    contrasts = records(out / "results", "search-pathway-contrasts")
+    fig, (ax, bx, cx) = plt.subplots(
+        1, 3, figsize=(7.02, 2.52), gridspec_kw={"width_ratios": [1.15, 0.92, 1.0]}, layout="constrained"
+    )
+    panel(ax, "a", "Optimal moves by budget")
+    panel(bx, "b", "Cost of static errors")
+    panel(cx, "c", "Fork knockout node Δ")
+
+    cohorts = (
+        ("capture", "Capture", RUST, "D", "-"),
+        ("fork", "Knight fork", NAVY, "o", "-"),
+        ("pinned", "Pinned knight", TEAL, "s", "-"),
+        ("skewer", "Rook skewer", "#83558D", "^", "-"),
+        ("games_4p", "Game, ord.", "#424A4D", "v", "--"),
+        ("games_4p_exposed", "Game, exp.", "#6D772D", "P", "--"),
+    )
+    budgets = (64, 256, 1024, 4096)
+    for cohort, label, color, marker, style in cohorts:
+        rates = [
+            float(select(rows, cohort=cohort, scope="full", budget=b, mode="native")["capped_optimal"]) * 100
+            for b in budgets
+        ]
+        ax.plot(
+            range(len(budgets)),
+            rates,
+            color=color,
+            marker=marker,
+            linestyle=style,
+            linewidth=1.1,
+            markersize=3.5,
+            label=label,
+        )
+    ax.set(
+        xticks=range(len(budgets)),
+        xticklabels=["64", "256", "1k", "4k"],
+        xlabel="Node budget",
+        ylabel="WDL-optimal moves (%)",
+        ylim=(53, 102),
+        yticks=(60, 70, 80, 90, 100),
+    )
+    ax.grid(axis="y", color=GRID, linewidth=0.6)
+    ax.legend(
+        loc="lower right",
+        ncols=2,
+        fontsize=6.2,
+        columnspacing=0.6,
+        handlelength=1.15,
+        labelspacing=0.24,
+        borderaxespad=0.2,
+    )
+
+    strata_cohorts = [("fork", "Knight\nfork"), ("pinned", "Pinned\nknight"), ("skewer", "Rook\nskewer")]
+    sy = np.arange(len(strata_cohorts), dtype=float)
+    wrong_vals = [
+        float(select(strata, cohort=c, budget=1024, static_credit="0.0")["mean_capped_first_nodes"])
+        for c, _ in strata_cohorts
+    ]
+    right_vals = [
+        float(select(strata, cohort=c, budget=1024, static_credit="1.0")["mean_capped_first_nodes"])
+        for c, _ in strata_cohorts
+    ]
+    bx.barh(sy - 0.17, wrong_vals, height=0.32, color=RUST, label="Static wrong")
+    bx.barh(sy + 0.17, right_vals, height=0.32, color=TEAL, label="Static right")
+    for idx, (wv, rv) in enumerate(zip(wrong_vals, right_vals)):
+        bx.text(wv + 2.2, idx - 0.17, f"{wv:.1f}", va="center", fontsize=6.7, color=INK)
+        bx.text(rv + 2.2, idx + 0.17, f"{rv:.1f}", va="center", fontsize=6.7, color=INK)
+    bx.set(
+        yticks=sy,
+        yticklabels=[lbl for _, lbl in strata_cohorts],
+        ylim=(len(strata_cohorts) - 0.42, -0.58),
+        xlim=(0, 130),
+        xticks=(0, 30, 60, 90, 120),
+        xlabel="Mean nodes to 1st opt.",
+    )
+    bx.tick_params(axis="y", labelsize=7.4)
+    bx.grid(axis="x", color=GRID, linewidth=0.6)
+    bx.legend(loc="lower right", fontsize=6.5, handlelength=1.1, labelspacing=0.25, borderaxespad=0.25)
+
+    cy = np.arange(len(cohorts), dtype=float)
+    points = []
+    for cohort, *_ in cohorts:
+        r = select(contrasts, cohort=cohort, scope="full", budget=1024, contrast="fork_vs_control", metric="capped_first_nodes")
+        points.append([float(r[k]) for k in ("gain", "lower", "upper")])
+    interval(cx, points, cy, NAVY, "o")
+    baseline(cx)
+    pin_g = float(select(contrasts, cohort="pinned", scope="full", budget=1024, contrast="fork_vs_control", metric="capped_first_nodes")["gain"])
+    cx.text(pin_g, 2 - 0.25, f"{pin_g:.1f}".replace("-", "−"), ha="center", va="bottom", fontsize=6.9, color=NAVY)
+    cx.set(
+        yticks=cy,
+        yticklabels=[c[1] for c in cohorts],
+        ylim=(len(cohorts) - 0.45, -0.60),
+        xlim=(-28, 15),
+        xticks=(-20, -10, 0, 10),
+        xlabel="1st optimal Δ vs. control (nodes)",
+    )
+    cx.tick_params(axis="y", labelsize=7.3)
+    finish(fig, out / "paper-node-search.svg")
+
+
+def pathway_search(out):
+    rows = records(out / "results", "search-path-effects")
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.02, 2.58), layout="constrained")
+    panel(ax, "a", "Static ordering after clamping")
+    panel(bx, "b", "Search on played capture traps")
+
+    def points(**where):
+        row = select(rows, **where)
+        return [100 * float(row[key]) for key in ("effect", "lower", "upper")]
+
+    cohorts = (
+        ("straight", "Straight promotion"),
+        ("capture_off", "Capture, off-line"),
+        ("capture_clear", "Capture, clear rays"),
+        ("game_capture_off", "Capture, played"),
+        ("matched_bishop", "Skewer, bishop"),
+        ("matched_queen", "Skewer, queen"),
+    )
+    y = np.arange(len(cohorts))
+    for comparison, label, color, marker, shift in (
+        ("native", "vs. native", NAVY, "o", -0.16),
+        ("control", "vs. matched clamp", TEAL, "s", 0.16),
+    ):
+        vals = [points(cohort=cohort, scope="static", budget=0, metric="credit",
+                       comparison=comparison) for cohort, _ in cohorts]
+        interval(ax, vals, y + shift, color, marker, label=label)
+    baseline(ax)
+    ax.set(yticks=y, yticklabels=[c[1] for c in cohorts], ylim=(5.65, -0.60),
+           xticks=(-25, -15, -5, 5, 15), xlim=(-27, 18),
+           xlabel="Ordering credit change (pp)")
+    ax.legend(loc="lower left", fontsize=6.7, handlelength=1.3, labelspacing=0.24, borderaxespad=0.2)
+
+    budgets = (128, 512, 1024, 4096)
+    x = np.arange(len(budgets))
+    for scope, label, color, marker, shift in (
+        ("full", "All legal moves", NAVY, "o", -0.1),
+        ("pair", "Two candidate moves", TEAL, "s", 0.1),
+    ):
+        vals = [points(cohort="game_capture_off", scope=scope, budget=budget,
+                       metric="optimal", comparison="control") for budget in budgets]
+        interval(bx, vals, x + shift, color, marker, orientation="y", label=label)
+    baseline(bx, "y")
+    bx.set(xticks=x, xticklabels=[f"{b:,}" for b in budgets], ylim=(-15, 10),
+           xlim=(-0.38, 3.43), yticks=(-15, -10, -5, 0, 5, 10),
+           xlabel="Node budget", ylabel="Optimal choice change (pp)")
+    bx.legend(loc="lower right", fontsize=6.8, handlelength=1.35)
+    finish(fig, out / "paper-search-paths.svg")
+
+
 def main(root, out):
     promotion_inputs(out)
     capture_regimes(out)
@@ -690,6 +841,8 @@ def main(root, out):
     knight_fork(out)
     search_depths(out)
     threats_and_search(out)
+    node_budgets(out)
+    pathway_search(out)
 
 
 if __name__ == "__main__":
